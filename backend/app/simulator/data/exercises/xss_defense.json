@@ -1,0 +1,42 @@
+{
+  "id": "xss_defense",
+  "title": "Cross-Site Scripting (XSS) Defense",
+  "category": "Application Security",
+  "severity": "high",
+  "color": "#FF8A3D",
+  "accent": "#FFC93C",
+  "visual": "browser",
+  "tagline": "A simulated comment form reflects script content into other users' browsers.",
+  "description": "A fictional demo forum stores comments and renders them on profile pages. Inspect simulated request and DOM telemetry to find stored XSS, choose the right encoding and header defences, and decide how to respond if user sessions may have been stolen.",
+  "mitre": [
+    {"tactic": "Initial Access", "technique": "T1190", "name": "Exploit Public-Facing Application"},
+    {"tactic": "Execution", "technique": "T1059.007", "name": "JavaScript"},
+    {"tactic": "Collection", "technique": "T1185", "name": "Browser Session Hijacking"}
+  ],
+  "evidence": [
+    {"label": "Endpoint", "value": "POST /demo/forum/comment (sandbox)"},
+    {"label": "Submitted", "value": "comment=<b>Nice post</b> updated 2026"},
+    {"label": "Submitted", "value": "comment=<img src=x onerror=fetch('/demo/collect?c='+document.cookie)>"},
+    {"label": "Stored", "value": "Comment rendered unescaped inside profile page HTML"},
+    {"label": "Headers", "value": "No Content-Security-Policy; cookie missing HttpOnly (sandbox)"}
+  ],
+  "stages": [
+    {"name": "Normal content", "description": "Legitimate comments with brackets are rendered.", "telemetry": ["APP 11:00:00  POST /demo/forum/comment content='<b>Nice post</b>'", "APP 11:00:01  rendered as HTML by template (sandbox)"], "alerts": []},
+    {"name": "Stored script injection", "description": "A simulated attacker posts a comment containing an event handler.", "telemetry": ["APP 11:05:00  comment stored containing 'onerror' attribute (sandbox)", "PROFILE 11:05:10  viewer browser parsed injected attribute and requested /demo/collect?c=demo-session (simulated)", "LOG 11:05:10  request included simulated session cookie value (masked)"], "alerts": [{"rule": "XSS-401", "title": "Inline event handler in stored content", "severity": "high", "description": "Stored comment contains an onerror handler."}]},
+    {"name": "Impact assessment", "description": "The sandbox shows the injected content executed for 3 viewers.", "telemetry": ["APP 11:06:00  profile views by 3 different demo users triggered injected request", "CSP 11:06:00  no policy present; execution allowed", "COOKIE 11:06:00  demo session cookie readable by JavaScript (no HttpOnly)"], "alerts": [{"rule": "XSS-410", "title": "Multiple users trigger injected request", "severity": "high", "description": "The stored comment caused outbound requests from several sessions."}]}
+  ],
+  "tasks": [
+    {"id": "xss1", "type": "single", "prompt": "What type of XSS is this?", "options": ["Stored (persistent) XSS", "Reflected XSS only", "DOM-based XSS only", "SQL injection"], "correct": [0], "hint": "The payload is saved in the application and shown to other users.", "explanation": "The script is stored as a comment and executes when other users view the page: stored XSS.", "mitre": "T1059.007"},
+    {"id": "xss2", "type": "multi", "prompt": "Which controls mitigate this vulnerability?", "options": ["Context-aware output encoding when rendering HTML", "Content-Security-Policy that disallows inline scripts", "HttpOnly and Secure flags on session cookies", "Sanitizing HTML with an allow-list for formatting tags", "Disabling HTTPS"], "correct": [0, 1, 2, 3], "hint": "Stop script execution and reduce cookie theft impact.", "explanation": "Output encoding, CSP, cookie flags and HTML sanitization all help. Disabling HTTPS makes things worse.", "mitre": "T1185"},
+    {"id": "xss3", "type": "single", "prompt": "Three users triggered the payload. What response is required?", "options": ["Revoke their sessions, rotate credentials if exposed and review activity", "Delete the comment and do nothing else", "Ask users to clear cache only", "Ignore it; XSS only affects appearance"], "correct": [0], "hint": "Assume cookies were stolen from affected viewers.", "explanation": "Revoke sessions and review login activity for affected accounts, then remove the stored payload.", "mitre": "T1185"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Remove stored malicious content and fix rendering with context-aware encoding", "detail": "Escape HTML output; sanitize allowed markup with an allow-list.", "correct": true, "explanation": "Removes the payload and prevents re-storage execution."},
+    {"id": "c2", "label": "Deploy a restrictive Content-Security-Policy", "detail": "Disallow inline scripts and untrusted sources.", "correct": true, "explanation": "Blocks inline handler execution even if a payload slips in."},
+    {"id": "c3", "label": "Set HttpOnly/Secure/SameSite on cookies and revoke affected sessions", "detail": "Limit theft and invalidate stolen cookies.", "correct": true, "explanation": "HttpOnly prevents script access; revoking sessions invalidates stolen ones."},
+    {"id": "c4", "label": "Only filter the word 'script'", "detail": "Block the literal word script in input.", "correct": false, "explanation": "Event handlers and encodings bypass naive keyword filters. Use encoding and CSP."}
+  ],
+  "detections": ["WAF/XSS filters for event handlers, javascript: URIs and encoded payloads.", "CSP violation reports.", "Application logs: unexpected external requests from user content."],
+  "defenses": ["Context-aware output encoding and HTML sanitization allow-lists.", "Strong CSP with nonce or hash-based scripts; no unsafe-inline.", "HttpOnly, Secure, SameSite cookies; short session lifetimes.", "Automated DAST and security review of template rendering."],
+  "learning_objectives": ["Distinguish stored, reflected and DOM-based XSS.", "Apply encoding, CSP and cookie protections.", "Respond to session theft after XSS execution."]
+}

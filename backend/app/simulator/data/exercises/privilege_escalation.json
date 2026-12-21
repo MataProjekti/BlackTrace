@@ -1,0 +1,42 @@
+{
+  "id": "privilege_escalation",
+  "title": "Privilege Escalation Detection",
+  "category": "Endpoint Security",
+  "severity": "high",
+  "color": "#FFC93C",
+  "accent": "#FF3B4E",
+  "visual": "privilege",
+  "tagline": "A simulated standard user gains administrative rights on a virtual server through a misconfiguration.",
+  "description": "A fictional low-privilege account is abused to escalate on a virtual Linux host. Review process, sudo and file permission telemetry, identify the escalation vector and choose detection and hardening actions.",
+  "mitre": [
+    {"tactic": "Privilege Escalation", "technique": "T1548.003", "name": "Sudo and Sudo Caching"},
+    {"tactic": "Execution", "technique": "T1059.004", "name": "Unix Shell"},
+    {"tactic": "Defense Evasion", "technique": "T1070.003", "name": "Clear Command History"}
+  ],
+  "evidence": [
+    {"label": "Host", "value": "APP-05 (virtual), user 'svc-report'"},
+    {"label": "SUID", "value": "/usr/local/bin/backup-tool owned by root with SUID bit (misconfigured, sandbox)"},
+    {"label": "Sudo", "value": "svc-report may run /usr/bin/tar as root without password"},
+    {"label": "Process", "value": "svc-report -> backup-tool -> /bin/sh as uid=0"},
+    {"label": "History", "value": "bash history truncated after escalation (simulated)"}
+  ],
+  "stages": [
+    {"name": "Low-privilege foothold", "description": "A simulated attacker obtains a service account shell through an exposed app.", "telemetry": ["APP-05 13:00:00  webapp spawned shell as svc-report (sandbox)", "APP-05 13:01:00  id -> uid=1002(svc-report) gid=1002", "APP-05 13:01:30  find / -perm -4000 -type f 2>/dev/null (SUID discovery)"], "alerts": [{"rule": "PE-1001", "title": "Web service account spawned shell", "severity": "high", "description": "The application user started an interactive shell."}]},
+    {"name": "Escalation via misconfiguration", "description": "The attacker abuses a sudo rule or SUID helper to become root.", "telemetry": ["APP-05 13:03:00  sudo -l -> (root) NOPASSWD: /usr/bin/tar", "APP-05 13:03:30  sudo tar cf /dev/null /dev/null --checkpoint=1 --checkpoint-action=exec=/bin/sh (simulated technique)", "APP-05 13:03:32  process uid changed to 0(root)"], "alerts": [{"rule": "PE-1010", "title": "Privilege change to root from service account", "severity": "critical", "description": "A NOPASSWD sudo command resulted in a root shell."}]},
+    {"name": "Post-exploitation", "description": "Root access is used to read credentials and attempt persistence.", "telemetry": ["APP-05 13:05:00  cat /etc/shadow (simulated placeholder hashes)", "APP-05 13:05:30  crontab -e added @reboot /tmp/.cache/agent (simulated)", "APP-05 13:06:00  history -c (history cleared)"], "alerts": [{"rule": "PE-1018", "title": "Credential file access and history clear", "severity": "critical", "description": "Root process read /etc/shadow and cleared shell history."}]}
+  ],
+  "tasks": [
+    {"id": "pe1", "type": "multi", "prompt": "Which findings indicate privilege escalation?", "options": ["NOPASSWD sudo rule allowing tar as root", "Process UID changing from 1002 to 0", "SUID binary discovery with find -perm -4000", "Reading /etc/shadow after escalation", "A scheduled backup running normally"], "correct": [0, 1, 2, 3], "hint": "Look for discovery, misused sudo/SUID and root-only file access.", "explanation": "The sudo rule abuse, UID change, SUID discovery and shadow access show escalation. Normal backups are expected.", "mitre": "T1548.003"},
+    {"id": "pe2", "type": "single", "prompt": "What is the root cause and fix?", "options": ["Weak user password only - enforce longer passwords", "Overly broad NOPASSWD sudo/SUID permissions - remove them and grant least privilege", "Slow disk - upgrade hardware", "Too many logs - disable auditing"], "correct": [1], "hint": "The service account could run a powerful command as root without a password.", "explanation": "Remove unnecessary NOPASSWD sudo rights and SUID binaries; grant only specific required commands with least privilege.", "mitre": "T1548.003"},
+    {"id": "pe3", "type": "single", "prompt": "The attacker obtained root and cleared history. What should you do?", "options": ["Trust the host after deleting the SUID file", "Isolate, preserve evidence from central logging, rebuild and rotate all secrets stored on the host", "Only restart the web app", "Ignore it because history is empty"], "correct": [1], "hint": "Root compromise means the host is untrusted.", "explanation": "Use central logs for forensics, rebuild from a clean image, fix permissions and rotate every secret the host could access.", "mitre": "T1070.003"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Isolate APP-05 and preserve central logs/memory", "detail": "Quarantine host; local history may be cleared so use central telemetry.", "correct": true, "explanation": "Stops attacker activity and keeps evidence out of attacker reach."},
+    {"id": "c2", "label": "Remove excessive sudo/SUID rights and rebuild from a clean image", "detail": "Apply least privilege; do not reuse compromised binaries.", "correct": true, "explanation": "Eliminates the escalation vector and any persistence."},
+    {"id": "c3", "label": "Rotate all credentials and keys accessible from the host", "detail": "Treat /etc/shadow and app secrets as exposed.", "correct": true, "explanation": "Root access exposes every secret on the host."},
+    {"id": "c4", "label": "Only delete the backup-tool binary", "detail": "Remove the visible SUID file and continue.", "correct": false, "explanation": "The attacker had root and may have added persistence; the host must be rebuilt and secrets rotated."}
+  ],
+  "detections": ["EDR/auditd: UID changes to 0 from service accounts.", "Sudo logs: NOPASSWD command abuse and shell detection.", "Cron/init persistence creation by root from unusual paths.", "SUID discovery commands and /etc/shadow access."],
+  "defenses": ["Least-privilege sudoers: specific commands only, avoid NOPASSWD and interpreters.", "Audit SUID/SGID binaries regularly; remove unnecessary ones.", "Centralised immutable logging and file integrity monitoring.", "Run services as unprivileged users with restricted filesystem access."],
+  "learning_objectives": ["Detect privilege escalation from process and audit telemetry.", "Identify and fix sudo/SUID misconfigurations.", "Respond to root compromise with rebuild and secret rotation."]
+}

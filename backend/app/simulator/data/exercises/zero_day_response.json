@@ -1,0 +1,43 @@
+{
+  "id": "zero_day_response",
+  "title": "Zero-Day Vulnerability Response",
+  "category": "Vulnerability Management",
+  "severity": "critical",
+  "color": "#A855F7",
+  "accent": "#FF3B4E",
+  "visual": "alert",
+  "tagline": "A simulated critical zero-day in an internet-facing appliance is being exploited in the wild.",
+  "description": "A fictional vendor discloses a critical vulnerability with active exploitation before a patch exists. Review simulated threat intel, asset exposure and detection signals, then decide how to prioritise, mitigate and respond while the fix is developed.",
+  "mitre": [
+    {"tactic": "Initial Access", "technique": "T1190", "name": "Exploit Public-Facing Application"},
+    {"tactic": "Defense Evasion", "technique": "T1203", "name": "Exploitation for Client Execution"},
+    {"tactic": "Persistence", "technique": "T1505.003", "name": "Web Shell"},
+    {"tactic": "Impact", "technique": "T1486", "name": "Data Encrypted for Impact"}
+  ],
+  "evidence": [
+    {"label": "Advisory", "value": "Virtual appliance 'EdgeProxy 4.x' RCE (CVSS 9.8, exploited in the wild, no patch yet)"},
+    {"label": "Our exposure", "value": "3 virtual appliances internet-facing; 1 internal management interface exposed to VPN only"},
+    {"label": "Exploit signal", "value": "IDS: POST /mgmt/import with crafted header chain from 198.51.100.77"},
+    {"label": "Post-exploit", "value": "Web shell in /var/tmp/.cache/upd.jsp; outbound callback blocked"},
+    {"label": "Compensating controls", "value": "WAF virtual patch available; management interface can be restricted; appliances can be isolated"}
+  ],
+  "stages": [
+    {"name": "Threat intel and exposure", "description": "The advisory arrives and asset inventory shows internet-facing appliances.", "telemetry": ["THREAT-INTEL 08:00:00  vendor advisory published: EdgeProxy 4.x RCE, exploited in wild", "CMDB 08:01:00  org has 3 internet-facing EdgeProxy appliances", "VULN-MGMT 08:02:00  no vendor patch available; monitor at 6-hour cadence"], "alerts": [{"rule": "ZD-1301", "title": "Critical exploited zero-day affecting 3 assets", "severity": "critical", "description": "Internet-facing appliances match the affected product family."}]},
+    {"name": "Active exploitation", "description": "Simulated exploit traffic reaches one appliance and drops a web shell.", "telemetry": ["IDS 09:10:00  crafted POST /mgmt/import matches exploit signature from 198.51.100.77", "EDGE-PROXY-1 09:10:02  process spawned by web server; /var/tmp/.cache/upd.jsp created", "EDGE-PROXY-1 09:11:00  outbound callback blocked by default-deny egress"], "alerts": [{"rule": "ZD-1310", "title": "Zero-day exploit attempt and web shell", "severity": "critical", "description": "Exploit request followed by file drop and process spawn."}]},
+    {"name": "Response window", "description": "The team applies compensating controls while the vendor develops a patch.", "telemetry": ["WAF 09:20:00  virtual patch rule deployed to all edge proxies", "FW 09:22:00  management access restricted to jump hosts/VPN", "EDGE-PROXY-1 09:25:00  isolated for forensics; others monitored 24/7"], "alerts": [{"rule": "ZD-1320", "title": "Compensating controls active", "severity": "info", "description": "WAF virtual patch and access restriction applied."}]}
+  ],
+  "tasks": [
+    {"id": "zd1", "type": "multi", "prompt": "Which immediate actions are appropriate before a patch exists?", "options": ["Restrict management interfaces to trusted admin networks/VPN", "Deploy WAF virtual patch and rollback-capable signatures", "Isolate compromised appliance and hunt for web shells on all peers", "Wait for a patch without any compensating controls", "Increase monitoring for exploit indicators and callbacks"], "correct": [0, 1, 2, 4], "hint": "Reduce exposure and detect while waiting for the vendor patch.", "explanation": "Restrict access, virtual patch, isolate affected hosts, hunt peers and increase monitoring. Waiting passively leaves exposure open.", "mitre": "T1190"},
+    {"id": "zd2", "type": "single", "prompt": "One appliance shows exploit and web shell activity. What is the safest recovery?", "options": ["Delete upd.jsp and keep the appliance online", "Isolate, preserve evidence, rebuild from a clean image, rotate credentials and restrict access", "Only change the admin password", "Ignore it because egress was blocked"], "correct": [1], "hint": "A web shell means remote code execution succeeded.", "explanation": "Rebuild the compromised appliance from a clean image, rotate all secrets stored on it and keep management restricted until patched.", "mitre": "T1505.003"},
+    {"id": "zd3", "type": "single", "prompt": "How should the team verify and track the remediation?", "options": ["Create a tracked incident/vulnerability record with owners, deadlines, validation and post-patch verification", "Close it as soon as WAF is on", "Delete the alert", "Wait a year"], "correct": [0], "hint": "Zero-day mitigation is temporary until the patch is verified.", "explanation": "Track the case, assign owners and deadlines, validate exposure reduction and confirm patch installation on every asset.", "mitre": "T1190"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Restrict management interfaces to trusted networks", "detail": "Remove direct internet exposure; require VPN/jump host with MFA.", "correct": true, "explanation": "Removes the attack surface immediately."},
+    {"id": "c2", "label": "Apply WAF virtual patch and increase exploitation monitoring", "detail": "Temporary mitigation with alerting on exploit patterns.", "correct": true, "explanation": "Buys time until the vendor patch exists."},
+    {"id": "c3", "label": "Isolate compromised appliance, preserve evidence and rebuild", "detail": "Rotate credentials and hunt peers for the same indicators.", "correct": true, "explanation": "Confirms scope and removes attacker persistence."},
+    {"id": "c4", "label": "Announce on the public status page that you were breached before verification", "detail": "Share internal details immediately.", "correct": false, "explanation": "Communication must go through incident/legal process after verification; avoid uncontrolled disclosure."}
+  ],
+  "detections": ["IDS/WAF: exploit signatures and anomalous import requests.", "Host: new files in /var/tmp or web directories; web server spawning shell.", "Egress: callbacks to unknown hosts.", "Asset inventory: internet-facing matching product versions."],
+  "defenses": ["Reduce internet exposure; require VPN/jump host with MFA for management.", "Virtual patching and rapid compensating controls.", "Egress filtering, file integrity monitoring and web shell hunting.", "Patch SLAs for critical KEV/zero-day and a tracked incident process."],
+  "learning_objectives": ["Prioritise response when no patch exists.", "Apply compensating controls and scope exploitation.", "Rebuild compromised appliances and verify remediation."]
+}

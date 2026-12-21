@@ -1,0 +1,42 @@
+{
+  "id": "mitm_detection",
+  "title": "Man-in-the-Middle Detection",
+  "category": "Network Security",
+  "severity": "high",
+  "color": "#00D68F",
+  "accent": "#FFC93C",
+  "visual": "tls",
+  "tagline": "A simulated rogue device on a Wi-Fi segment intercepts traffic with a fake certificate.",
+  "description": "A fictional office network shows ARP conflicts, a changed gateway MAC and certificate warnings. Examine simulated network telemetry, decide whether a man-in-the-middle condition exists and select the right containment and preventive controls.",
+  "mitre": [
+    {"tactic": "Credential Access", "technique": "T1557.002", "name": "ARP Cache Poisoning"},
+    {"tactic": "Collection", "technique": "T1040", "name": "Network Sniffing"},
+    {"tactic": "Defense Evasion", "technique": "T1553.004", "name": "Install Root Certificate"}
+  ],
+  "evidence": [
+    {"label": "Segment", "value": "Office Wi-Fi VLAN 30 (virtual lab)"},
+    {"label": "ARP", "value": "Two devices claim 10.30.0.1 (gateway) at the same time"},
+    {"label": "TLS", "value": "Proxy presents certificate for 'corp-gateway.invalid' issued by unknown CA"},
+    {"label": "User report", "value": "Browser warning 'certificate not trusted' on multiple laptops"},
+    {"label": "DNS", "value": "Clients use DHCP DNS 10.30.0.53 instead of approved 10.30.0.2"}
+  ],
+  "stages": [
+    {"name": "ARP anomaly", "description": "A simulated rogue laptop poisons ARP caches on the Wi-Fi segment.", "telemetry": ["SWITCH-30 15:00:10  ARP conflict: 10.30.0.1 claimed by aa:bb:cc:01 and aa:bb:cc:99 (simulated)", "SWITCH-30 15:00:12  multiple clients map gateway IP to rogue MAC", "SWITCH-30 15:00:20  DHCP offer from unexpected server 10.30.0.53"], "alerts": [{"rule": "MITM-701", "title": "ARP spoofing detected", "severity": "high", "description": "Two MAC addresses claim the gateway IP."}]},
+    {"name": "Traffic interception", "description": "The rogue device transparently proxies TLS and presents a fake certificate.", "telemetry": ["PROXY 15:02:00  TLS interception attempt: certificate signed by untrusted CA 'Lab-Root'", "LAPTOP-21 15:02:01  browser certificate warning (simulated)", "PROXY 15:02:10  HTTP requests from 4 laptops routed through 10.30.0.99"], "alerts": [{"rule": "MITM-710", "title": "Untrusted certificate chain", "severity": "high", "description": "Clients received a certificate not issued by a trusted CA."}]},
+    {"name": "Credential risk", "description": "Simulated login traffic is exposed on the segment.", "telemetry": ["PROXY 15:03:00  unencrypted HTTP POST to intranet login (simulated)", "PROXY 15:03:05  captured session cookie values (masked)", "LAPTOP-21 15:03:10  user continued despite browser warning"], "alerts": [{"rule": "MITM-718", "title": "Plaintext credential submission", "severity": "critical", "description": "Credentials posted over HTTP while interception is active."}]}
+  ],
+  "tasks": [
+    {"id": "mt1", "type": "multi", "prompt": "Which findings indicate a man-in-the-middle condition?", "options": ["Two MACs claiming the gateway IP (ARP poisoning)", "Untrusted certificate on multiple clients", "DHCP offering an unexpected DNS server", "Slow printer queue"], "correct": [0, 1, 2], "hint": "Look at gateway identity, certificates and DNS assignment.", "explanation": "ARP conflicts, fake certificates and rogue DHCP/DNS are classic MITM signs.", "mitre": "T1557.002"},
+    {"id": "mt2", "type": "single", "prompt": "What is the immediate containment for the rogue device?", "options": ["Locate and disconnect the rogue device from the network, then block its MAC/port", "Ask users to ignore certificate warnings", "Restart the printer", "Increase Wi-Fi signal strength"], "correct": [0], "hint": "Remove the attacker's presence on the segment.", "explanation": "Find the physical or switch port of the rogue device, disconnect it, and block the port/MAC while investigating.", "mitre": "T1557"},
+    {"id": "mt3", "type": "single", "prompt": "Users submitted credentials while interception was active. What must happen?", "options": ["Reset those passwords and revoke sessions from a clean network", "Nothing, it was only a warning", "Only clear browser cache", "Wait a month"], "correct": [0], "hint": "Assume credentials were captured.", "explanation": "Rotate credentials and revoke sessions after connecting from a trusted network; review account activity.", "mitre": "T1040"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Locate and disconnect the rogue device; disable its switch port", "detail": "Use switch MAC tables and physical checks.", "correct": true, "explanation": "Stops interception at the source."},
+    {"id": "c2", "label": "Enable Dynamic ARP Inspection and DHCP snooping", "detail": "Prevent ARP poisoning and rogue DHCP.", "correct": true, "explanation": "Network-level controls block the technique."},
+    {"id": "c3", "label": "Reset credentials used during interception and revoke sessions", "detail": "From a trusted network.", "correct": true, "explanation": "Neutralises captured credentials."},
+    {"id": "c4", "label": "Tell users to click through certificate warnings", "detail": "Continue working on the network.", "correct": false, "explanation": "Clicking through removes the main symptom and allows continued interception."}
+  ],
+  "detections": ["ARP monitoring: duplicate gateway IP with different MACs.", "Certificate monitoring: untrusted or unexpectedly changed CA chains.", "DHCP monitoring: rogue servers and unexpected DNS options.", "Endpoint: proxy configuration changes."],
+  "defenses": ["Dynamic ARP Inspection, DHCP snooping and port security.", "WPA3/Enterprise Wi-Fi with certificate validation.", "HSTS and certificate pinning where practical; block HTTP for internal sites.", "User awareness: never bypass certificate warnings."],
+  "learning_objectives": ["Recognise ARP, DHCP and certificate signs of MITM.", "Contain a rogue device on a network segment.", "Respond to credential exposure on an intercepted segment."]
+}

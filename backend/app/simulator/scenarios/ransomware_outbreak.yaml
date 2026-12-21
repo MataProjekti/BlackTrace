@@ -1,0 +1,64 @@
+id: ransomware_outbreak
+name: Ransomware Outbreak
+description: Simulated ransomware intrusion chain against recorded organization assets only.
+duration_seconds: 30
+auto_incident:
+  title: Ransomware outbreak suspected
+  category: malware
+  severity: critical
+stages:
+  - name: Initial access attempts
+    at: 0.05
+    event_type: login_failure_burst
+    severity: medium
+    mitre_tactic: TA0006
+    mitre_technique: T1110
+    selector:
+      asset_types: [workstation, server, laptop]
+      count: 1
+    count: 12
+    message: Repeated login failures from an external address
+  - name: Suspicious process execution
+    at: 0.2
+    event_type: suspicious_process
+    severity: high
+    mitre_tactic: TA0002
+    mitre_technique: T1059
+    selector:
+      asset_types: [workstation, server, laptop]
+      count: 1
+    count: 2
+    message: Encoder-like process launched from a temporary directory
+  - name: Credential escalation
+    at: 0.4
+    event_type: privilege_escalation
+    severity: high
+    mitre_tactic: TA0004
+    mitre_technique: T1068
+    selector:
+      asset_types: [workstation, server]
+      count: 2
+    count: 2
+    message: Local administrator token obtained
+  - name: Malware signature observed
+    at: 0.6
+    event_type: malware_signature
+    severity: critical
+    mitre_tactic: TA0040
+    mitre_technique: T1486
+    selector:
+      asset_types: [server, workstation]
+      count: 2
+    count: 3
+    message: Known ransomware signature detected
+  - name: Outbound extortion traffic
+    at: 0.8
+    event_type: outbound_anomaly
+    severity: high
+    mitre_tactic: TA0010
+    mitre_technique: T1041
+    selector:
+      asset_types: [server, workstation]
+      count: 1
+    count: 2
+    message: Large outbound transfer to an unfamiliar destination

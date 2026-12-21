@@ -1,0 +1,86 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 14% 4%;
+    --foreground: 210 20% 94%;
+    --card: 220 12% 8%;
+    --card-foreground: 210 20% 94%;
+    --popover: 220 12% 10%;
+    --popover-foreground: 210 20% 94%;
+    --primary: 158 100% 50%;
+    --primary-foreground: 220 14% 4%;
+    --secondary: 220 10% 12%;
+    --secondary-foreground: 210 20% 94%;
+    --muted: 220 10% 12%;
+    --muted-foreground: 215 14% 62%;
+    --destructive: 353 100% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 216 11% 17%;
+    --input: 216 11% 17%;
+    --ring: 158 100% 50%;
+    --radius: 0.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-surface-base font-sans text-slate-300 antialiased;
+  }
+
+  ::selection {
+    background: rgba(0, 255, 156, 0.24);
+    color: #ffffff;
+  }
+}
+
+@layer components {
+  /* Low-contrast measurement grid, never a claim about discovered links. */
+  .grid-texture {
+    background-image:
+      linear-gradient(to right, rgba(35, 39, 45, 0.35) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(35, 39, 45, 0.35) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .scanline {
+    position: relative;
+  }
+
+  .scanline::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  }
+
+  .glow-accent {
+    color: #00ff9c;
+    text-shadow: 0 0 12px rgba(0, 255, 156, 0.45);
+    box-shadow: 0 0 18px rgba(0, 255, 156, 0.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,31 @@
+id: insider_privilege_abuse
+name: Insider Privilege Abuse
+description: Simulated misuse of administrative privileges by an internal account.
+duration_seconds: 25
+auto_incident:
+  title: Insider privilege abuse suspected
+  category: policy_violation
+  severity: high
+stages:
+  - name: Privilege escalation
+    at: 0.05
+    event_type: privilege_escalation
+    severity: high
+    mitre_tactic: TA0004
+    mitre_technique: T1078
+    selector:
+      asset_types: [server, workstation]
+      count: 1
+    count: 2
+    message: Administrative group membership changed outside change control
+  - name: Sensitive data staging
+    at: 0.45
+    event_type: outbound_anomaly
+    severity: high
+    mitre_tactic: TA0010
+    mitre_technique: T1567
+    selector:
+      asset_types: [server, database]
+      count: 1
+    count: 2
+    message: Sensitive records copied to an external storage account

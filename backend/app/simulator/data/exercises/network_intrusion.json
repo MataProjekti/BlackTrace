@@ -1,0 +1,44 @@
+{
+  "id": "network_intrusion",
+  "title": "Network Intrusion Investigation",
+  "category": "Network Security",
+  "severity": "high",
+  "color": "#FF8A3D",
+  "accent": "#38BDF8",
+  "visual": "packets",
+  "tagline": "A simulated attacker pivots from a public web server into an internal segment.",
+  "description": "Follow fictional IDS alerts, firewall logs and host process telemetry across a virtual network. Map the intrusion path, recognise lateral movement and choose containment that removes the attacker from every compromised host.",
+  "mitre": [
+    {"tactic": "Initial Access", "technique": "T1190", "name": "Exploit Public-Facing Application"},
+    {"tactic": "Execution", "technique": "T1059.004", "name": "Unix Shell"},
+    {"tactic": "Lateral Movement", "technique": "T1021.004", "name": "SSH"},
+    {"tactic": "Discovery", "technique": "T1046", "name": "Network Service Discovery"}
+  ],
+  "evidence": [
+    {"label": "Web server", "value": "WEB-01 DMZ - suspicious upload in /uploads (sandbox)"},
+    {"label": "IDS", "value": "WEB-01 scanned DB-01 ports 3306, 6379, 22"},
+    {"label": "SSH", "value": "Web user 'www-data' logged in to DB-01 via reused key"},
+    {"label": "DB host", "value": "mysqldump-like read of demo tables; outbound tunnel blocked"},
+    {"label": "Firewall", "value": "DMZ -> internal SSH was allowed (policy gap)"}
+  ],
+  "stages": [
+    {"name": "Web shell upload", "description": "An exposed file upload on the virtual web server is abused.", "telemetry": ["WEB-01 04:00:10  POST /upload status 200 file='img.php' (sandbox)", "WEB-01 04:00:20  php spawned /bin/sh -c id", "WAF 04:00:20  upload extension rule in log-only mode"], "alerts": [{"rule": "NI-901", "title": "Web shell activity", "severity": "high", "description": "Uploaded PHP file executed shell commands."}]},
+    {"name": "Internal discovery", "description": "The attacker scans internal hosts from the web server.", "telemetry": ["WEB-01 04:05:00  outbound scan DB-01 ports 22,3306,6379,27017", "IDS 04:05:02  ET SCAN behaviour detected from 10.10.2.5", "WEB-01 04:06:00  ssh -i /var/www/.ssh/id_rsa www-data@DB-01"], "alerts": [{"rule": "NI-910", "title": "DMZ host scans internal subnet", "severity": "high", "description": "Internet-facing server initiated internal port scan."}]},
+    {"name": "Lateral movement", "description": "The attacker uses a reused SSH key to reach the internal database server.", "telemetry": ["DB-01 04:06:10  sshd accepted publickey for www-data from WEB-01", "DB-01 04:06:20  sudo: www-data ran /bin/bash (misconfigured sudoers, sandbox)", "DB-01 04:08:00  dumped demo database to /tmp/.cache (simulated)"], "alerts": [{"rule": "NI-918", "title": "SSH lateral movement from DMZ", "severity": "critical", "description": "Web server logged into database server with shared account."}]},
+    {"name": "Exfiltration attempt", "description": "The attacker tries to send data out through an allowed path.", "telemetry": ["DB-01 04:10:00  outbound DNS TXT queries to exfil.demo-attacker[.]example (simulated, blocked)", "PROXY 04:10:05  outbound HTTPS from DB-01 denied by default deny rule", "DB-01 04:11:00  attacker tunnel attempt failed"], "alerts": [{"rule": "NI-925", "title": "DNS tunnelling pattern", "severity": "high", "description": "High volume of TXT queries from database host."}]}
+  ],
+  "tasks": [
+    {"id": "ni1", "type": "multi", "prompt": "Which findings show lateral movement inside the virtual network?", "options": ["DMZ web server scanning internal hosts", "SSH from WEB-01 to DB-01 using www-data key", "Web shell spawned /bin/sh", "sudoers misconfiguration allowing www-data bash on DB-01"], "correct": [0, 1, 3], "hint": "Lateral movement is pivoting from one host to another.", "explanation": "Internal scanning, cross-host SSH and privilege abuse on the second host indicate lateral movement. The web shell is the initial access step.", "mitre": "T1021.004"},
+    {"id": "ni2", "type": "single", "prompt": "What must containment include in this multi-host intrusion?", "options": ["Only rebuild WEB-01", "Isolate both WEB-01 and DB-01, revoke all credentials/keys, fix upload and sudoers, and hunt for other use of the key", "Block the attacker IP at the firewall only", "Change the web page logo"], "correct": [1], "hint": "Both hosts and the keys between them are compromised.", "explanation": "Isolate every compromised host, revoke reused keys and passwords, fix the upload flaw and sudoers, and hunt for key reuse on other hosts.", "mitre": "T1021.004"},
+    {"id": "ni3", "type": "single", "prompt": "Which network control would have blocked the pivot?", "options": ["DMZ segmentation that denies internal SSH/database ports", "Allowing all DMZ to internal traffic", "Using shared SSH keys everywhere", "Disabling firewall logs"], "correct": [0], "hint": "Prevent the web server from talking directly to databases.", "explanation": "Default-deny segmentation between DMZ and internal zones, with only required app ports allowed, stops the pivot.", "mitre": "T1021.004"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Isolate WEB-01 and DB-01 from the network", "detail": "Capture memory/logs before rebuilding.", "correct": true, "explanation": "Stops further attacker activity and preserves evidence."},
+    {"id": "c2", "label": "Revoke reused SSH keys and all credentials used on both hosts", "detail": "Hunt other hosts using the same key or password.", "correct": true, "explanation": "The attacker may pivot further with shared credentials."},
+    {"id": "c3", "label": "Fix the upload validation, sudoers and DMZ firewall rules", "detail": "Remove entry and pivot paths after rebuilding.", "correct": true, "explanation": "Prevents reinfection and blocks the same lateral path."},
+    {"id": "c4", "label": "Only delete img.php", "detail": "Remove the visible web shell and keep both hosts online.", "correct": false, "explanation": "The attacker has SSH access to the database host and persistence may remain; both hosts must be handled."}
+  ],
+  "detections": ["IDS: DMZ host scanning internal devices.", "Firewall: unexpected DMZ-to-internal SSH or database traffic.", "Host: web server processes spawning shells and SSH clients.", "Auth logs: lateral SSH with service keys/shared accounts."],
+  "defenses": ["Default-deny segmentation between DMZ and internal zones.", "Unique SSH keys per host, no shared accounts; disable root/agent forwarding.", "Fix file upload validation and store uploads outside the web root.", "Misconfiguration review of sudoers and service accounts; alert on shell spawn by web users."],
+  "learning_objectives": ["Map an intrusion path from initial access to lateral movement.", "Contain multi-host intrusions and revoke shared credentials.", "Design segmentation and identity controls to stop pivoting."]
+}

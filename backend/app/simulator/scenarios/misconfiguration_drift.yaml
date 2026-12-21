@@ -1,0 +1,31 @@
+id: misconfiguration_drift
+name: Misconfiguration Drift
+description: Simulated configuration drift that weakens asset hardening.
+duration_seconds: 20
+auto_incident:
+  title: Security configuration drift detected
+  category: policy_violation
+  severity: medium
+stages:
+  - name: Configuration change
+    at: 0.05
+    event_type: config_change
+    severity: medium
+    mitre_tactic: TA0003
+    mitre_technique: T1547
+    selector:
+      asset_types: [server, database, firewall]
+      count: 2
+    count: 4
+    message: Firewall rule or service hardening setting changed
+  - name: Service degradation
+    at: 0.5
+    event_type: service_down
+    severity: low
+    mitre_tactic: TA0040
+    mitre_technique: T1489
+    selector:
+      asset_types: [server]
+      count: 1
+    count: 1
+    message: Dependent security agent stopped after the change

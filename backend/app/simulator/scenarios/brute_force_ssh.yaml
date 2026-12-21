@@ -1,0 +1,33 @@
+id: brute_force_ssh
+name: Brute Force SSH
+description: Simulated SSH password spraying against internet-facing servers.
+duration_seconds: 20
+auto_incident:
+  title: SSH brute force on internet-facing server
+  category: unauthorized_access
+  severity: high
+stages:
+  - name: Port scan
+    at: 0.05
+    event_type: port_scan_detected
+    severity: low
+    mitre_tactic: TA0007
+    mitre_technique: T1046
+    selector:
+      internet_facing: true
+      asset_types: [server]
+      count: 1
+    count: 1
+    message: SSH port sweep observed
+  - name: Login failure burst
+    at: 0.2
+    event_type: login_failure_burst
+    severity: high
+    mitre_tactic: TA0006
+    mitre_technique: T1110
+    selector:
+      internet_facing: true
+      asset_types: [server]
+      count: 1
+    count: 14
+    message: Password spraying against SSH

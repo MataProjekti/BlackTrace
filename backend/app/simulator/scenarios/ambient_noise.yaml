@@ -1,0 +1,45 @@
+id: ambient_noise
+name: Ambient Noise
+description: Low-severity simulated background noise emitted at a realistic rate.
+duration_seconds: 60
+stages:
+  - name: Background login noise
+    at: 0.05
+    event_type: login_failure_burst
+    severity: info
+    mitre_tactic: TA0006
+    mitre_technique: T1110
+    selector:
+      count: 1
+    count: 1
+    message: Single failed login below alert threshold
+  - name: Background scan noise
+    at: 0.25
+    event_type: port_scan_detected
+    severity: low
+    mitre_tactic: TA0007
+    mitre_technique: T1046
+    selector:
+      count: 1
+    count: 1
+    message: Low-rate port probe from a scanner
+  - name: Background service noise
+    at: 0.55
+    event_type: service_down
+    severity: info
+    mitre_tactic: TA0040
+    mitre_technique: T1489
+    selector:
+      count: 1
+    count: 1
+    message: Transient service restart
+  - name: Background configuration noise
+    at: 0.8
+    event_type: config_change
+    severity: info
+    mitre_tactic: TA0003
+    mitre_technique: T1547
+    selector:
+      count: 1
+    count: 1
+    message: Informational configuration inventory change

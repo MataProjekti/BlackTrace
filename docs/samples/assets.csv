@@ -1,0 +1,7 @@
+name,hostname,ip_address,type,os_name,os_version,criticality,business_importance,owner,environment,status,tags,notes,last_seen_at,product,vendor,version,cpe
+Web Server 01,web-01.example.internal,10.0.1.11,server,Ubuntu,22.04,4,high,platform-team,prod,online,"linux,web",Nginx frontend,2026-12-17T09:15:00Z,nginx,F5,1.25.3,cpe:2.3:a:f5:nginx:1.25.3:*:*:*:*:*:*:*
+Database Primary,db-01.example.internal,10.0.2.10,database,PostgreSQL,16.2,5,critical,data-team,prod,online,"database,critical",Primary customer database,2026-12-17T09:10:00Z,PostgreSQL,PostgreSQL,16.2,cpe:2.3:a:postgresql:postgresql:16.2:*:*:*:*:*:*:*
+Edge Firewall,fw-01.example.internal,203.0.113.5,firewall,pfSense,2.7.2,5,critical,network-team,prod,online,"network,edge",Internet-facing firewall,2026-12-17T09:12:00Z,pfSense,Netgate,2.7.2,
+Developer Workstation,dev-ws-07.example.internal,10.0.4.27,workstation,Windows,11 23H2,2,low,engineering,dev,offline,"laptop,dev",Architecture review machine,2026-12-16T17:40:00Z,OpenSSH,OpenBSD,9.6,cpe:2.3:a:openbsd:openssh:9.6:*:*:*:*:*:*:*
+Core Switch,sw-core-01.example.internal,10.0.0.2,switch,Cisco IOS,17.09.04,4,high,network-team,prod,degraded,"network,core",Intermittent interface warnings,2026-12-17T09:05:00Z,Cisco IOS,Cisco,17.09.04,
+Cloud API Instance,api-prod-03.example.internal,198.51.100.23,cloud_instance,Debian,12,4,high,platform-team,prod,online,"cloud,api",Public API worker,2026-12-17T09:14:00Z,containerd,CNCF,1.7.18,cpe:2.3:a:cncf:containerd:1.7.18:*:*:*:*:*:*:*

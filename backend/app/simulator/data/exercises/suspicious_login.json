@@ -1,0 +1,42 @@
+{
+  "id": "suspicious_login",
+  "title": "Suspicious Login Investigation",
+  "category": "Identity & Access",
+  "severity": "high",
+  "color": "#38BDF8",
+  "accent": "#FFC93C",
+  "visual": "identity",
+  "tagline": "A simulated account signs in from a new country and downloads unusual data.",
+  "description": "An identity alert fires for a fictional finance user. Review sign-in logs, device and location context, and decide whether it is a compromised account. Choose the correct containment and verification steps. All identities and events are fictional.",
+  "mitre": [
+    {"tactic": "Initial Access", "technique": "T1078.004", "name": "Cloud Accounts"},
+    {"tactic": "Persistence", "technique": "T1098.001", "name": "Additional Cloud Credentials"},
+    {"tactic": "Collection", "technique": "T1530", "name": "Data from Cloud Storage"}
+  ],
+  "evidence": [
+    {"label": "User", "value": "finance.demo@company.invalid"},
+    {"label": "Usual pattern", "value": "Office IP 192.0.2.10, EU country, 08:00-17:00, managed laptop"},
+    {"label": "Alert event", "value": "Login from 203.0.113.55 (new ASN/country) at 02:14 local, Linux browser fingerprint"},
+    {"label": "MFA", "value": "Push approved after 3 denials (simulated MFA fatigue)"},
+    {"label": "Post-login", "value": "Mailbox rule created forwarding to external address; 42 files downloaded"}
+  ],
+  "stages": [
+    {"name": "Anomalous sign-in", "description": "A simulated login succeeds from a new location after repeated MFA prompts.", "telemetry": ["IDP 02:14:00  login attempt finance.demo -> denied MFA x3", "IDP 02:15:10  MFA push approved on attempt 4", "IDP 02:15:12  session created from 203.0.113.55 (new country, unmanaged device)"], "alerts": [{"rule": "SL-801", "title": "Impossible location sign-in", "severity": "high", "description": "Sign-in from a new country outside normal hours."}]},
+    {"name": "Persistence and collection", "description": "The session creates a mailbox rule and accesses finance files.", "telemetry": ["MAIL 02:17:00  inbox rule 'archive' created: forward matching 'invoice' to external address", "FILES 02:20:00  downloaded 42 files from Finance share (simulated)", "IDP 02:22:00  new app password registered (simulated)"], "alerts": [{"rule": "SL-810", "title": "Suspicious mailbox forwarding rule", "severity": "high", "description": "New external forwarding rule created by user session."}]},
+    {"name": "Data access pressure", "description": "The session tries to add another MFA method and access payroll.", "telemetry": ["IDP 02:25:00  attempt to register new authenticator (denied by policy)", "FILES 02:26:00  access to Payroll folder denied by sensitivity label", "IDP 02:27:00  session still active"], "alerts": [{"rule": "SL-818", "title": "MFA method change blocked", "severity": "high", "description": "New authenticator registration blocked by conditional access."}]}
+  ],
+  "tasks": [
+    {"id": "sl1", "type": "multi", "prompt": "Which signals suggest the account is compromised rather than the user travelling?", "options": ["MFA push approved only after three denials", "Unmanaged Linux device with no corporate compliance", "Mailbox forwarding rule to an external address", "User usually works 08:00-17:00 in the office", "New country sign-in at 02:14 local"], "correct": [0, 1, 2, 3, 4], "hint": "Everything that conflicts with the user's baseline and indicates attacker behaviour.", "explanation": "All listed factors conflict with the baseline or show attacker persistence and MFA fatigue.", "mitre": "T1078.004"},
+    {"id": "sl2", "type": "single", "prompt": "What is the first containment step?", "options": ["Revoke all sessions and reset credentials, remove the forwarding rule, and lock the account", "Send an email to the user asking if they are travelling and wait", "Only delete the forwarding rule", "Log out the browser only"], "correct": [0], "hint": "Cut the active session and persistence immediately.", "explanation": "Revoke sessions and refresh tokens, reset the password, remove malicious rules and lock until verified. Then contact the user via a separate verified channel.", "mitre": "T1098"},
+    {"id": "sl3", "type": "single", "prompt": "How do you stop MFA fatigue attacks?", "options": ["Number matching and phishing-resistant MFA, plus alerting on repeated denials", "Sending more push notifications", "Disabling MFA", "Sharing codes by email"], "correct": [0], "hint": "Make blind push approval harder.", "explanation": "Number matching or passkeys prevent blind approvals; rate-limit pushes and alert on denies.", "mitre": "T1621"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Revoke all sessions, tokens and app passwords for the account", "detail": "Include refresh tokens and OAuth grants.", "correct": true, "explanation": "Removes attacker persistence and active access."},
+    {"id": "c2", "label": "Reset password and remove malicious mailbox rules and forwarding", "detail": "Re-enrol MFA with the user after verification.", "correct": true, "explanation": "Closes the account takeover path."},
+    {"id": "c3", "label": "Scope data access and notify privacy/incident owners", "detail": "Review downloaded files, external recipients and legal duties.", "correct": true, "explanation": "Determine what data left and meet reporting obligations."},
+    {"id": "c4", "label": "Approve the user's new authenticator request", "detail": "Let the user register the new device quickly.", "correct": false, "explanation": "The request is likely from the attacker; never approve without verified identity."}
+  ],
+  "detections": ["Impossible travel and new device/ASN for privileged users.", "MFA fatigue: multiple denied pushes followed by approval.", "Mailbox rule creation forwarding externally.", "Mass file download from finance shares."],
+  "defenses": ["Phishing-resistant MFA (passkeys/security keys) with number matching.", "Conditional access: compliant device and location requirements for sensitive apps.", "Alert on suspicious inbox rules and bulk downloads.", "User training on MFA fatigue and verification."],
+  "learning_objectives": ["Investigate suspicious sign-ins using baselines.", "Contain account takeover and MFA fatigue.", "Scope data access and reporting needs."]
+}

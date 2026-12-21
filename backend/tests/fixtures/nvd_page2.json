@@ -1,0 +1,67 @@
+{
+  "resultsPerPage": 2,
+  "startIndex": 2,
+  "totalResults": 3,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-12-18T00:00:00.000",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2023-44487",
+        "sourceIdentifier": "cve@mitre.org",
+        "published": "2023-10-10T14:15:10.993",
+        "lastModified": "2024-11-21T08:28:00.000",
+        "vulnStatus": "Modified",
+        "descriptions": [
+          {"lang": "en", "value": "The HTTP/2 protocol allows a denial of service because request streams can be canceled rapidly, as exploited in the wild in 2023."}
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "nvd@nist.gov",
+              "type": "Primary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH"
+              }
+            }
+          ]
+        },
+        "weaknesses": [
+          {"source": "nvd@nist.gov", "type": "Primary", "description": [{"lang": "en", "value": "CWE-400"}]}
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:f5:nginx:1.25.0:*:*:*:*:*:*:*",
+                    "versionStartExcluding": "1.18.0",
+                    "versionEndIncluding": "1.24.0",
+                    "matchCriteriaId": "FIXTURE-3"
+                  },
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:apache:http_server:2.4.49:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "2.4.49",
+                    "versionEndExcluding": "2.4.50",
+                    "matchCriteriaId": "FIXTURE-4"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {"url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", "source": "cisa"}
+        ]
+      }
+    }
+  ]
+}

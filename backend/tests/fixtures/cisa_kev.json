@@ -1,0 +1,32 @@
+{
+  "title": "CISA Catalog of Known Exploited Vulnerabilities",
+  "catalogVersion": "2026.12.17",
+  "dateReleased": "2026-12-17T12:00:00.000Z",
+  "count": 2,
+  "vulnerabilities": [
+    {
+      "cveID": "CVE-2021-41773",
+      "vendorProject": "Apache",
+      "product": "HTTP Server",
+      "vulnerabilityName": "Apache HTTP Server Path Traversal Vulnerability",
+      "dateAdded": "2021-11-03",
+      "shortDescription": "Apache HTTP Server 2.4.49 contains a path traversal vulnerability.",
+      "requiredAction": "Apply updates per vendor instructions.",
+      "dueDate": "2021-11-17",
+      "knownRansomwareCampaignUse": "Unknown",
+      "notes": "https://httpd.apache.org/security/vulnerabilities_24.html"
+    },
+    {
+      "cveID": "CVE-2022-9999",
+      "vendorProject": "Example Vendor",
+      "product": "Edge Gateway",
+      "vulnerabilityName": "Example Edge Gateway Command Injection Vulnerability",
+      "dateAdded": "2024-05-01",
+      "shortDescription": "Example product contains a command injection vulnerability.",
+      "requiredAction": "Apply mitigations or remove the product from the network.",
+      "dueDate": "2024-05-22",
+      "knownRansomwareCampaignUse": "Known",
+      "notes": "Fixture entry used to test KEV placeholder creation."
+    }
+  ]
+}

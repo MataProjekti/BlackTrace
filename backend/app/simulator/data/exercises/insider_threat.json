@@ -1,0 +1,43 @@
+{
+  "id": "insider_threat",
+  "title": "Insider Threat Investigation",
+  "category": "Insider Risk",
+  "severity": "high",
+  "color": "#FFC93C",
+  "accent": "#38BDF8",
+  "visual": "files",
+  "tagline": "A simulated departing employee copies files and adds a beneficiary in the finance system.",
+  "description": "In this fictional insider-risk case, behaviour analytics and access logs flag a user who resigned last week. Review simulated file, email and finance-system activity and decide the right investigative and containment steps while respecting privacy and HR process.",
+  "mitre": [
+    {"tactic": "Collection", "technique": "T1005", "name": "Data from Local System"},
+    {"tactic": "Exfiltration", "technique": "T1567.002", "name": "Exfiltration to Cloud Storage"},
+    {"tactic": "Impact", "technique": "T1657", "name": "Financial Theft"},
+    {"tactic": "Defense Evasion", "technique": "T1070", "name": "Indicator Removal"}
+  ],
+  "evidence": [
+    {"label": "User", "value": "demo.employee@company.invalid (Sales ops, resignation pending)"},
+    {"label": "Files", "value": "USB volume mounted 3 times after hours; 620 files copied (simulated)"},
+    {"label": "Email", "value": "18 attachments sent to personal webmail (simulated)"},
+    {"label": "Finance app", "value": "New supplier bank account created and approved by the same user (sandbox)"},
+    {"label": "Access", "value": "Accessed records outside normal role scope"}
+  ],
+  "stages": [
+    {"name": "Behavioural signals", "description": "Simulated UEBA flags unusual file and USB activity.", "telemetry": ["WS-90 19:00:00  USB mass storage F: mounted (3rd time this week)", "WS-90 19:05:00  620 files copied from Sales share to F: (simulated)", "UEBA 19:10:00  anomaly score 92: data volume 14x baseline"], "alerts": [{"rule": "IN-1201", "title": "Abnormal data download and USB use", "severity": "high", "description": "User copied a large volume to removable media after hours."}]},
+    {"name": "External sharing and finance change", "description": "The user emails files out and modifies a supplier payment record.", "telemetry": ["MAIL 19:20:00  sent 18 attachments to personal webmail (simulated)", "FIN 19:30:00  supplier 'Demo Supplies' bank account changed by demo.employee", "FIN 19:32:00  change self-approved under role limit"], "alerts": [{"rule": "IN-1210", "title": "Supplier bank change self-approved", "severity": "critical", "description": "The same user created and approved a supplier bank account change."}]},
+    {"name": "Covering tracks", "description": "The user deletes local records and tries to remove access logs.", "telemetry": ["WS-90 19:40:00  deleted 40 files from local Documents", "FIN 19:42:00  attempted audit log delete (denied)", "IDP 19:45:00  password reset requested"], "alerts": [{"rule": "IN-1218", "title": "Audit log deletion attempt", "severity": "high", "description": "User attempted to delete finance audit records."}]}
+  ],
+  "tasks": [
+    {"id": "in1", "type": "multi", "prompt": "Which signals increase insider-risk concern?", "options": ["Large USB copy after hours close to resignation", "Sending work files to personal webmail", "Self-approved supplier bank change", "Using approved VPN from home"], "correct": [0, 1, 2], "hint": "Look at timing, volume, destination and segregation of duties.", "explanation": "After-hours bulk copy, personal email exfiltration and self-approved bank change are red flags. Approved VPN use is normal.", "mitre": "T1005"},
+    {"id": "in2", "type": "single", "prompt": "What is the right way to handle the investigation?", "options": ["Confront the employee immediately alone", "Coordinate with HR, legal and security; preserve logs and follow the insider-risk procedure", "Delete the user's account without preserving evidence", "Announce on social media"], "correct": [1], "hint": "Insider cases need due process and evidence preservation.", "explanation": "Involve HR/legal/security, preserve evidence, avoid tipping off the subject and follow policy.", "mitre": "T1070"},
+    {"id": "in3", "type": "single", "prompt": "Which immediate control addresses the supplier payment risk?", "options": ["Freeze the supplier change/payment and require dual approval for bank detail changes", "Ignore it because finance approved", "Give the user admin rights", "Delete the finance audit log"], "correct": [0], "hint": "The change was self-approved.", "explanation": "Hold the payment, revert the change, enforce segregation of duties and dual approval for bank detail changes.", "mitre": "T1657"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Freeze the supplier change/payment and revert it", "detail": "Escalate to finance controller and verify the real bank details.", "correct": true, "explanation": "Prevents financial loss immediately."},
+    {"id": "c2", "label": "Preserve evidence and coordinate with HR and legal", "detail": "Retain logs, USB audit and email records; do not tip off the employee.", "correct": true, "explanation": "Protects due process and investigation integrity."},
+    {"id": "c3", "label": "Suspend access at the appropriate time and collect company assets per policy", "detail": "Disable accounts, revoke sessions, retrieve laptop and badge.", "correct": true, "explanation": "Stops further data loss while following HR procedure."},
+    {"id": "c4", "label": "Immediately delete all user accounts and files", "detail": "Wipe the mailbox and home directory before review.", "correct": false, "explanation": "This destroys evidence and may violate legal/HR process."}
+  ],
+  "detections": ["UEBA: unusual file volume, USB use and after-hours access.", "DLP: attachments to personal webmail and removable media copies.", "Finance: segregation-of-duties violations and self-approved changes.", "Audit: attempts to delete logs or records."],
+  "defenses": ["Segregation of duties and dual approval for bank detail changes.", "Block removable media or restrict with encryption and logging.", "DLP policies with blocking for personal email destinations.", "Offboarding runbook that revokes access promptly; insider-risk programme with HR/legal."],
+  "learning_objectives": ["Recognise insider-risk indicators from behavioural telemetry.", "Investigate with proper evidence handling and HR/legal coordination.", "Prevent fraud with segregation of duties and DLP."]
+}

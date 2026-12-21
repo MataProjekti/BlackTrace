@@ -1,0 +1,42 @@
+id: lateral_movement
+name: Lateral Movement
+description: Simulated movement across three recorded assets.
+duration_seconds: 30
+auto_incident:
+  title: Lateral movement chain across assets
+  category: unauthorized_access
+  severity: critical
+stages:
+  - name: Reconnaissance on first host
+    at: 0.05
+    event_type: port_scan_detected
+    severity: medium
+    mitre_tactic: TA0007
+    mitre_technique: T1046
+    selector:
+      asset_types: [workstation, server]
+      count: 1
+    count: 2
+    message: Internal port sweep
+  - name: Credential theft and reuse
+    at: 0.3
+    event_type: login_failure_burst
+    severity: high
+    mitre_tactic: TA0008
+    mitre_technique: T1021
+    selector:
+      asset_types: [workstation, server]
+      count: 1
+    count: 11
+    message: Remote service login failures during lateral movement
+  - name: Privilege escalation on third host
+    at: 0.6
+    event_type: privilege_escalation
+    severity: high
+    mitre_tactic: TA0004
+    mitre_technique: T1068
+    selector:
+      asset_types: [server, workstation]
+      count: 3
+    count: 3
+    message: Privilege escalation on an internal host

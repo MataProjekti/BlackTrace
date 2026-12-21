@@ -1,0 +1,31 @@
+id: phishing_campaign
+name: Phishing Campaign
+description: Simulated credential phishing wave against workstations.
+duration_seconds: 25
+auto_incident:
+  title: Credential phishing campaign suspected
+  category: phishing
+  severity: high
+stages:
+  - name: Suspicious login failures
+    at: 0.05
+    event_type: login_failure_burst
+    severity: medium
+    mitre_tactic: TA0006
+    mitre_technique: T1566
+    selector:
+      asset_types: [workstation, laptop]
+      count: 2
+    count: 8
+    message: Login failures after a suspicious email link
+  - name: Suspicious process
+    at: 0.4
+    event_type: suspicious_process
+    severity: high
+    mitre_tactic: TA0002
+    mitre_technique: T1204
+    selector:
+      asset_types: [workstation, laptop]
+      count: 2
+    count: 2
+    message: Macro-enabled document spawned a shell

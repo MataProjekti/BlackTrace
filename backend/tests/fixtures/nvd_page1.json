@@ -1,0 +1,116 @@
+{
+  "resultsPerPage": 2,
+  "startIndex": 0,
+  "totalResults": 3,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "timestamp": "2026-12-18T00:00:00.000",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2021-41773",
+        "sourceIdentifier": "cve@mitre.org",
+        "published": "2021-10-05T21:15:07.400",
+        "lastModified": "2024-11-21T06:26:47.073",
+        "vulnStatus": "Modified",
+        "descriptions": [
+          {"lang": "es", "value": "Una falla en Apache HTTP Server 2.4.49..."},
+          {"lang": "en", "value": "A flaw was found in a change made to path normalization in Apache HTTP Server 2.4.49. An attacker could use a path traversal attack to map URLs to files outside the expected document root."}
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "source": "nvd@nist.gov",
+              "type": "Primary",
+              "cvssData": {
+                "version": "3.1",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH"
+              },
+              "exploitabilityScore": 3.9,
+              "impactScore": 3.6
+            }
+          ]
+        },
+        "weaknesses": [
+          {"source": "nvd@nist.gov", "type": "Primary", "description": [{"lang": "en", "value": "CWE-22"}]}
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:apache:http_server:2.4.49:*:*:*:*:*:*:*",
+                    "versionStartIncluding": "2.4.49",
+                    "versionEndExcluding": "2.4.50",
+                    "matchCriteriaId": "FIXTURE-1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {"url": "https://httpd.apache.org/security/vulnerabilities_24.html", "source": "apache", "tags": ["Vendor Advisory"]},
+          {"url": "https://nvd.nist.gov/vuln/detail/CVE-2021-41773", "source": "nvd@nist.gov", "tags": ["Third Party Advisory"]}
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2017-0144",
+        "sourceIdentifier": "secure@microsoft.com",
+        "published": "2017-03-16T20:59:00.410",
+        "lastModified": "2024-11-20T23:14:11.000",
+        "vulnStatus": "Analyzed",
+        "descriptions": [
+          {"lang": "en", "value": "The SMBv1 server in Microsoft Windows Vista SP2; Windows Server 2008 SP2 and R2 SP1 allows remote attackers to execute arbitrary code via crafted packets."}
+        ],
+        "metrics": {
+          "cvssMetricV2": [
+            {
+              "source": "nvd@nist.gov",
+              "type": "Primary",
+              "cvssData": {
+                "version": "2.0",
+                "vectorString": "AV:N/AC:M/Au:N/C:C/I:C/A:C",
+                "baseScore": 9.3
+              },
+              "baseSeverity": "HIGH",
+              "exploitabilityScore": 8.6,
+              "impactScore": 10.0
+            }
+          ]
+        },
+        "weaknesses": [
+          {"source": "nvd@nist.gov", "type": "Primary", "description": [{"lang": "en", "value": "CWE-20"}]}
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:o:microsoft:windows_server_2008:r2:sp1:*:*:*:*:*:*",
+                    "versionEndIncluding": "sp2",
+                    "matchCriteriaId": "FIXTURE-2"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [
+          {"url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2017-0144", "source": "secure@microsoft.com"}
+        ]
+      }
+    }
+  ]
+}

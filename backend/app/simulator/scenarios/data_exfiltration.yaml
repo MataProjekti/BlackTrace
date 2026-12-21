@@ -1,0 +1,31 @@
+id: data_exfiltration
+name: Data Exfiltration
+description: Simulated outbound data transfer from database and file servers.
+duration_seconds: 25
+auto_incident:
+  title: Data exfiltration suspected
+  category: data_exposure
+  severity: critical
+stages:
+  - name: Staging
+    at: 0.05
+    event_type: suspicious_process
+    severity: medium
+    mitre_tactic: TA0009
+    mitre_technique: T1074
+    selector:
+      asset_types: [database, server, workstation]
+      count: 1
+    count: 2
+    message: Archive tool executed outside a maintenance window
+  - name: Exfiltration
+    at: 0.4
+    event_type: outbound_anomaly
+    severity: critical
+    mitre_tactic: TA0010
+    mitre_technique: T1041
+    selector:
+      asset_types: [database, server]
+      count: 2
+    count: 4
+    message: Outbound transfer far above baseline

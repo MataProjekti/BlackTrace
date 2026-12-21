@@ -1,0 +1,43 @@
+{
+  "id": "ddos_visualization",
+  "title": "DDoS Incident Visualization",
+  "category": "Network Defense",
+  "severity": "high",
+  "color": "#A855F7",
+  "accent": "#38BDF8",
+  "visual": "traffic",
+  "tagline": "A simulated traffic flood saturates a public service while legitimate users time out.",
+  "description": "Watch a fictional distributed denial-of-service traffic pattern against a virtual web service. Identify the attack type from simulated flow data, choose mitigation actions and explain how scrubbing and rate limiting protect availability. All traffic numbers are simulated.",
+  "mitre": [
+    {"tactic": "Impact", "technique": "T1498.001", "name": "Direct Network Flood"},
+    {"tactic": "Impact", "technique": "T1499.002", "name": "Service Exhaustion Flood"},
+    {"tactic": "Impact", "technique": "T1498.002", "name": "Reflection Amplification"}
+  ],
+  "evidence": [
+    {"label": "Target", "value": "demo-web-01 (virtual) HTTPS 443"},
+    {"label": "Traffic", "value": "2.3 Gbps SYN flood from 12,400 sources in 40+ ASNs (simulated)"},
+    {"label": "Second wave", "value": "DNS amplification responses to spoofed target (simulated)"},
+    {"label": "Legit traffic", "value": "Response time 4.5s, 38% timeouts"},
+    {"label": "Observation", "value": "Sources send only SYN; no completed handshakes"}
+  ],
+  "stages": [
+    {"name": "Normal baseline", "description": "A simulated service handles typical traffic.", "telemetry": ["EDGE 14:00:00  requests/s 840, p95 120ms, concurrency 400", "EDGE 14:00:10  SYN rate 60/s"], "alerts": []},
+    {"name": "SYN flood", "description": "Half-open connections multiply from many sources.", "telemetry": ["EDGE 14:05:00  SYN rate 180,000/s (simulated)", "EDGE 14:05:05  SYN backlog full; legitimate connections queued", "EDGE 14:05:10  p95 latency 4500ms, 38% timeouts"], "alerts": [{"rule": "DD-601", "title": "SYN flood detected", "severity": "high", "description": "SYN rate exceeded capacity with incomplete handshakes."}]},
+    {"name": "Amplification wave", "description": "Reflected DNS responses add to the flood.", "telemetry": ["EDGE 14:08:00  inbound UDP/53 responses 1.1 Gbps from open resolvers (simulated)", "EDGE 14:08:10  spoofed source matches demo-web-01", "EDGE 14:08:15  scrubbing provider advertisement active"], "alerts": [{"rule": "DD-610", "title": "Reflected amplification traffic", "severity": "critical", "description": "Large UDP response burst to the service."}]},
+    {"name": "Mitigation applied", "description": "Simulated mitigation filters attack traffic and service recovers.", "telemetry": ["EDGE 14:12:00  SYN cookies + rate limit enabled; attack traffic dropped 94%", "EDGE 14:12:30  p95 latency 180ms; timeouts 1%", "EDGE 14:13:00  legitimate traffic served from edge cache"], "alerts": [{"rule": "DD-620", "title": "Service recovered after mitigation", "severity": "info", "description": "Latency and timeouts returned near baseline."}]}
+  ],
+  "tasks": [
+    {"id": "dd1", "type": "single", "prompt": "What type of DDoS is primarily shown?", "options": ["SYN flood with reflected DNS amplification", "Application layer credential stuffing", "Insider data theft", "Ransomware encryption"], "correct": [0], "hint": "Look at packet types and handshake state.", "explanation": "Incomplete TCP handshakes (SYN) plus reflected DNS responses show a volumetric SYN/amplification attack.", "mitre": "T1498.001"},
+    {"id": "dd2", "type": "multi", "prompt": "Which mitigations help restore availability?", "options": ["Enable SYN cookies and connection rate limits", "Use a scrubbing provider / anycast DDoS protection", "Block or rate-limit amplification sources and disable open recursion", "Reboot the server repeatedly", "Enable edge caching for static content"], "correct": [0, 1, 2, 4], "hint": "Absorb/filter volumetric traffic and reduce backend load.", "explanation": "SYN cookies, scrubbing/anycast, amplification controls and caching reduce impact. Rebooting does not help volumetric floods.", "mitre": "T1499"},
+    {"id": "dd3", "type": "single", "prompt": "What should you preserve for the incident report?", "options": ["Flow records, source statistics, timeline and mitigation actions", "Only the final uptime percentage", "Nothing, DDoS is random", "The marketing homepage screenshot"], "correct": [0], "hint": "Post-incident review needs evidence of the pattern and response.", "explanation": "Flow samples, source/ASN data, timing, impact and mitigation effectiveness support the report and tuning.", "mitre": "T1498"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Enable SYN cookies and rate limiting on the edge", "detail": "Protect the connection table for legitimate users.", "correct": true, "explanation": "Reduces resource exhaustion from half-open connections."},
+    {"id": "c2", "label": "Activate DDoS scrubbing / anycast filtering", "detail": "Divert and clean traffic upstream.", "correct": true, "explanation": "Absorbs volumetric traffic before it reaches the origin."},
+    {"id": "c3", "label": "Engage provider and preserve flow/log evidence", "detail": "Coordinate mitigation and keep records for review.", "correct": true, "explanation": "Providers can block sources and help document the event."},
+    {"id": "c4", "label": "Reboot the web server in a loop", "detail": "Restart the service repeatedly during the attack.", "correct": false, "explanation": "Reboots do not stop inbound volume and cause more downtime."}
+  ],
+  "detections": ["Netflow: sudden SYN rate increase and incomplete handshakes.", "Edge metrics: latency, timeouts and concurrency anomalies.", "Amplification detection: inbound UDP response bursts with spoofed source."],
+  "defenses": ["Use DDoS protection/scrubbing and anycast architecture.", "SYN cookies, connection limits and rate limiting.", "Close open resolvers and apply ingress/egress anti-spoofing (BCP 38).", "Cache static content and autoscale where possible."],
+  "learning_objectives": ["Identify volumetric and amplification DDoS patterns.", "Apply layered mitigation to protect availability.", "Document DDoS incidents with evidence."]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "phishing_investigation",
+  "title": "Phishing Investigation",
+  "category": "Email Security",
+  "severity": "high",
+  "color": "#FFC93C",
+  "accent": "#FF8A3D",
+  "visual": "inbox",
+  "tagline": "Triage a reported suspicious email, inspect headers and links, and decide the response.",
+  "description": "A fictional employee reports an email that asks them to confirm payroll details. Inspect the simulated message headers, sender domain, link and attachment telemetry. Decide whether it is phishing, which indicators prove it, and what containment actions are needed.",
+  "mitre": [
+    {"tactic": "Initial Access", "technique": "T1566.002", "name": "Spearphishing Link"},
+    {"tactic": "Credential Access", "technique": "T1598.003", "name": "Spearphishing Link"},
+    {"tactic": "Defense Evasion", "technique": "T1656", "name": "Impersonation"}
+  ],
+  "evidence": [
+    {"label": "From", "value": "Payroll Team <payroll@company-hr-portal[.]example>"},
+    {"label": "Reply-To", "value": "accounts@mail-collect[.]example"},
+    {"label": "Subject", "value": "URGENT: Confirm salary details within 2 hours"},
+    {"label": "SPF / DKIM / DMARC", "value": "spf=fail dkim=none dmarc=fail (simulated headers)"},
+    {"label": "Link", "value": "hxxps://company-hr-portal[.]example/verify?u=1042"},
+    {"label": "Attachment", "value": "none"}
+  ],
+  "stages": [
+    {"name": "Message delivery", "description": "The message bypassed the gateway filter to one mailbox.", "telemetry": ["MAIL-GW 09:01:00  accepted sender payroll@company-hr-portal[.]example (new domain, age 2 days)", "MAIL-GW 09:01:01  delivered to m.tomic@company.invalid", "MAIL-GW 09:01:02  link rewritten for sandbox detonation"], "alerts": [{"rule": "PH-201", "title": "DMARC failure accepted", "severity": "medium", "description": "Inbound mail failed DMARC but was delivered outside quarantine."}]},
+    {"name": "User report", "description": "The employee reports the message without clicking the link.", "telemetry": ["INBOX 09:08:00  user pressed 'Report Phishing'", "SOAR 09:08:02  message quarantined for the mailbox", "SOAR 09:08:05  same sender sent 14 messages to 6 others"], "alerts": [{"rule": "PH-208", "title": "Phishing report received", "severity": "medium", "description": "A user reported a suspicious payroll email."}]},
+    {"name": "Link analysis", "description": "Sandbox analysis shows a fake login page collecting credentials.", "telemetry": ["SANDBOX 09:10:00  URL resolves to 198.51.100.33 (hosting provider)", "SANDBOX 09:10:05  page mimics company SSO, posts credentials to /collect (simulated)", "SANDBOX 09:10:10  page requests MFA code after password (simulated)"], "alerts": [{"rule": "PH-215", "title": "Credential harvesting page detected", "severity": "high", "description": "Link opens a fake SSO page."}]}
+  ],
+  "tasks": [
+    {"id": "ph1", "type": "single", "prompt": "Is this message phishing?", "options": ["Yes - lookalike domain, failed authentication and urgency", "No - it has a payroll sender name", "No - it has no attachment", "Yes - only because it was sent at 09:01"], "correct": [0], "hint": "Check domain identity, authentication results and pressure tactics.", "explanation": "The sender uses a lookalike domain, fails SPF/DMARC, sets a reply-to on another domain and creates urgency.", "mitre": "T1566.002"},
+    {"id": "ph2", "type": "multi", "prompt": "Which indicators are strongest evidence of phishing?", "options": ["Reply-To domain differs from sender domain", "SPF and DMARC failures", "Domain registered 2 days ago", "Subject is in all caps", "Fake SSO page posting credentials"], "correct": [0, 1, 2, 4], "hint": "Focus on technical identity and behaviour rather than wording style.", "explanation": "Mismatched reply-to, failed auth, new domain and credential-harvesting page are technical evidence. Capital letters alone are weak.", "mitre": "T1656"},
+    {"id": "ph3", "type": "single", "prompt": "Six other employees received the same message. What is the best next action?", "options": ["Search and purge all copies across mailboxes, block sender/domain/URL and check for clicks", "Only reply to the sender asking them to stop", "Delete the one reported mail", "Forward the email to all staff as a warning"], "correct": [0], "hint": "Scope and remove the campaign, then check exposure.", "explanation": "Purge the campaign, block indicators, check proxy logs for who clicked and submitted, and reset those credentials if needed.", "mitre": "T1566.002"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Purge the message from all mailboxes", "detail": "Search by sender, subject and URL; soft/hard delete.", "correct": true, "explanation": "Removes remaining chances for users to click."},
+    {"id": "c2", "label": "Block the sender domain, reply-to domain and URL at gateway/proxy", "detail": "Add indicators to block lists.", "correct": true, "explanation": "Prevents further clicks and repeat campaigns."},
+    {"id": "c3", "label": "Check proxy logs for clicks and reset credentials of users who submitted data", "detail": "Revoke sessions and require MFA re-enrolment if needed.", "correct": true, "explanation": "Users who entered credentials must be treated as compromised."},
+    {"id": "c4", "label": "Reply to the sender asking for removal", "detail": "Engage the attacker by email.", "correct": false, "explanation": "Never engage; it confirms the address is active and wastes time."}
+  ],
+  "detections": ["DMARC/SPF/DKIM failures with newly registered domains.", "Lookalike domain detection and display-name spoofing rules.", "User report button feeding automated search and purge."],
+  "defenses": ["Enforce DMARC reject, SPF and DKIM for your domains.", "Quarantine authentication failures and external lookalikes.", "Phishing simulation training with one-click reporting.", "Use phishing-resistant MFA (passkeys or security keys)."],
+  "learning_objectives": ["Read email headers and authentication results.", "Identify convincing phishing indicators.", "Run a purge, block and credential reset response."]
+}

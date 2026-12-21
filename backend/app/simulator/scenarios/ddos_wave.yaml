@@ -1,0 +1,31 @@
+id: ddos_wave
+name: DDoS Wave
+description: Simulated volumetric denial-of-service against an internet-facing service.
+duration_seconds: 20
+auto_incident:
+  title: Denial-of-service wave on public service
+  category: dos
+  severity: high
+stages:
+  - name: Traffic spike
+    at: 0.05
+    event_type: port_scan_detected
+    severity: medium
+    mitre_tactic: TA0043
+    mitre_technique: T1595
+    selector:
+      internet_facing: true
+      count: 1
+    count: 5
+    message: High-rate connection attempts from many sources
+  - name: Service degradation
+    at: 0.4
+    event_type: service_down
+    severity: high
+    mitre_tactic: TA0040
+    mitre_technique: T1499
+    selector:
+      internet_facing: true
+      count: 1
+    count: 1
+    message: Public service stopped responding to health checks

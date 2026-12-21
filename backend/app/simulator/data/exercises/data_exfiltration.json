@@ -1,0 +1,43 @@
+{
+  "id": "data_exfiltration",
+  "title": "Data Exfiltration Investigation",
+  "category": "Data Protection",
+  "severity": "critical",
+  "color": "#FF3B4E",
+  "accent": "#FF8A3D",
+  "visual": "egress",
+  "tagline": "Large simulated transfers leave a workstation through an encrypted channel.",
+  "description": "Investigate fictional DLP, proxy and process telemetry showing a large outbound data transfer from a virtual workstation. Determine what data left, how it was staged and choose containment and notification actions.",
+  "mitre": [
+    {"tactic": "Collection", "technique": "T1005", "name": "Data from Local System"},
+    {"tactic": "Exfiltration", "technique": "T1048.003", "name": "Exfiltration Over Unencrypted Non-C2 Protocol"},
+    {"tactic": "Exfiltration", "technique": "T1567.002", "name": "Exfiltration to Cloud Storage"},
+    {"tactic": "Defense Evasion", "technique": "T1560.001", "name": "Archive via Utility"}
+  ],
+  "evidence": [
+    {"label": "Host", "value": "WS-77 (virtual workstation, Sales)"},
+    {"label": "File activity", "value": "7z.exe archived 1.8 GB from \\\\FS-01\\Sales\\Contracts (simulated)"},
+    {"label": "Destination", "value": "HTTPS upload to personal cloud storage sync.example.invalid"},
+    {"label": "Timing", "value": "Outside working hours, 23:40-00:25"},
+    {"label": "DLP", "value": "Rule 'large archive upload' in alert-only mode"}
+  ],
+  "stages": [
+    {"name": "Staging", "description": "A simulated process archives sensitive share content locally.", "telemetry": ["WS-77 23:40:00  7z.exe a -mx9 C:\\Users\\guest\\AppData\\Local\\Temp\\q4.7z \\\\FS-01\\Sales\\Contracts", "WS-77 23:52:00  1.8 GB archive created (simulated)", "FILES 23:52:02  audit log: 214 files read from Sales share by WS-77"], "alerts": [{"rule": "DX-1101", "title": "Large archive created from file share", "severity": "high", "description": "7z created a 1.8 GB archive from a sensitive share after hours."}]},
+    {"name": "Exfiltration", "description": "The archive is uploaded to a personal cloud destination.", "telemetry": ["WS-77 23:58:00  chrome.exe upload 1.8 GB to sync.example.invalid (simulated)", "PROXY 23:58:05  upload bypassed inspection via chunked HTTPS", "PROXY 00:25:00  upload completed, 1.8 GB egress"], "alerts": [{"rule": "DX-1110", "title": "Large outbound transfer to cloud storage", "severity": "critical", "description": "Workstation uploaded 1.8 GB to a non-approved cloud host."}]},
+    {"name": "Cleanup", "description": "The simulated user deletes local staging files.", "telemetry": ["WS-77 00:26:00  archive q4.7z deleted from Temp", "WS-77 00:26:05  recycle bin emptied", "WS-77 00:27:00  user logged off"], "alerts": [{"rule": "DX-1118", "title": "Archive deleted after upload", "severity": "high", "description": "Staging archive removed immediately after transfer."}]}
+  ],
+  "tasks": [
+    {"id": "dx1", "type": "multi", "prompt": "Which findings indicate data exfiltration?", "options": ["1.8 GB archive created from sensitive share outside hours", "Upload to a personal cloud host", "Archive deleted right after upload", "Normal scheduled backup to the corporate backup server"], "correct": [0, 1, 2], "hint": "Look for staging, external destination and cleanup.", "explanation": "Staging, unapproved destination and cleanup after upload are exfiltration indicators. Approved backups are normal.", "mitre": "T1567.002"},
+    {"id": "dx2", "type": "single", "prompt": "What is the first containment action for WS-77?", "options": ["Isolate the workstation and preserve logs and disk evidence", "Delete the user's files", "Reboot and return it to the user", "Block only one cloud domain and do nothing else"], "correct": [0], "hint": "Stop further transfer while preserving evidence.", "explanation": "Isolate the host, preserve DLP/proxy/file logs and disk artefacts, then scope what data left.", "mitre": "T1048"},
+    {"id": "dx3", "type": "single", "prompt": "The data included customer contracts. Which non-technical action is required?", "options": ["Notify legal/privacy and management per data breach policy within required timelines", "Ignore because it was only Sales", "Post about it on social media", "Delete the incident ticket"], "correct": [0], "hint": "Regulated data triggers notification and legal assessment.", "explanation": "Assess legal/contractual duties, notify management and privacy/legal teams per policy and applicable law.", "mitre": "T1567"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Isolate WS-77 and preserve evidence", "detail": "Capture memory/disk and retain DLP, proxy, file audit logs.", "correct": true, "explanation": "Stops further transfers and preserves evidence."},
+    {"id": "c2", "label": "Block the destination and review what data left", "detail": "Identify files involved and sensitivity.", "correct": true, "explanation": "Enables scoping and breach assessment."},
+    {"id": "c3", "label": "Notify legal/privacy/management and follow the incident and breach policy", "detail": "Assess regulatory and contractual notification duties.", "correct": true, "explanation": "Customer contracts may be regulated data requiring notification."},
+    {"id": "c4", "label": "Only delete the user's cloud account", "detail": "Leave endpoint and logs untouched.", "correct": false, "explanation": "Deleting the account may destroy evidence and does not address host compromise or scoping."}
+  ],
+  "detections": ["DLP: large archive creation and outbound upload to unapproved cloud services.", "Proxy/netflow: high egress volume outside business hours.", "File audit: bulk reads from sensitive shares by a single host.", "EDR: archiving utilities run against network shares."],
+  "defenses": ["DLP in blocking mode for sensitive shares; allow-list approved cloud storage.", "Egress filtering and TLS inspection with volume anomaly alerts.", "Least privilege on file shares; restrict after-hours access if appropriate.", "Data classification and user awareness; contract and privacy incident plans."],
+  "learning_objectives": ["Recognise exfiltration staging, transfer and cleanup.", "Contain and scope data loss.", "Apply legal/privacy notification steps."]
+}

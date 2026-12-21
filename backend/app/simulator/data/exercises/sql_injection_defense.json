@@ -1,0 +1,42 @@
+{
+  "id": "sql_injection_defense",
+  "title": "SQL Injection Defense",
+  "category": "Application Security",
+  "severity": "high",
+  "color": "#38BDF8",
+  "accent": "#00FF9C",
+  "visual": "sql",
+  "tagline": "Inspect simulated web requests against a demo login endpoint and choose the right fix.",
+  "description": "A fictional web application log shows unusual query parameters hitting a login page. Examine the simulated request patterns, decide which are SQL injection attempts and identify the correct code-level and network defences. No live application is targeted.",
+  "mitre": [
+    {"tactic": "Initial Access", "technique": "T1190", "name": "Exploit Public-Facing Application"},
+    {"tactic": "Credential Access", "technique": "T1078", "name": "Valid Accounts"},
+    {"tactic": "Defense Evasion", "technique": "T1562.001", "name": "Impair Defenses"}
+  ],
+  "evidence": [
+    {"label": "Endpoint", "value": "POST /demo/login (sandbox application)"},
+    {"label": "Request 1", "value": "username=alice&password=welcome"},
+    {"label": "Request 2", "value": "username=alice' OR '1'='1&password=x"},
+    {"label": "Request 3", "value": "username=alice'; DROP TABLE users;--&password=x"},
+    {"label": "Response states", "value": "200 normal, 200 unusual login, 500 SQL syntax error (simulated)"}
+  ],
+  "stages": [
+    {"name": "Baseline traffic", "description": "Normal login requests arrive at the sandbox app.", "telemetry": ["APP 10:00:00  POST /demo/login user=alice status=200", "APP 10:00:05  POST /demo/login user=bob status=200"], "alerts": []},
+    {"name": "Probing attempts", "description": "Requests contain SQL metacharacters and boolean conditions.", "telemetry": ["WAF 10:02:10  POST /demo/login payload contains ' OR '1'='1 (simulated)", "APP 10:02:10  query executed with string concatenation; response 200 with admin session (sandbox)", "WAF 10:02:11  rule SQLI-942100 triggered in log-only mode"], "alerts": [{"rule": "SQL-301", "title": "SQL injection pattern in login form", "severity": "high", "description": "Boolean tautology payload matched WAF signature."}]},
+    {"name": "Destructive attempt", "description": "A stacked query attempts to drop a table on the sandbox database.", "telemetry": ["WAF 10:03:00  payload contains '; DROP TABLE users;--'", "APP 10:03:00  DB driver rejected stacked statement (simulated, read-only user)", "DB 10:03:01  permission denied for DROP on demo schema"], "alerts": [{"rule": "SQL-310", "title": "Stacked query attempt", "severity": "critical", "description": "Multiple statements in one parameter detected."}]}
+  ],
+  "tasks": [
+    {"id": "sql1", "type": "multi", "prompt": "Which requests are SQL injection attempts?", "options": ["username=alice' OR '1'='1", "username=alice'; DROP TABLE users;--", "username=alice&password=welcome", "username=alice' UNION SELECT password FROM users--"], "correct": [0, 1, 3], "hint": "Look for quotes, boolean conditions, stacked statements and UNION.", "explanation": "Tautology, stacked query and UNION are injection patterns. Normal credentials are not.", "mitre": "T1190"},
+    {"id": "sql2", "type": "single", "prompt": "What is the primary correct fix for this vulnerability?", "options": ["Parameterized queries / prepared statements with input validation", "Hide the SQL error messages only", "Block the word 'OR' at the WAF only", "Increase the database CPU"], "correct": [0], "hint": "Fix how data becomes code.", "explanation": "Parameterized queries separate data from SQL. WAF and error hiding are defence-in-depth, not the root fix.", "mitre": "T1190"},
+    {"id": "sql3", "type": "single", "prompt": "Which database account setting limits the blast radius of a successful injection?", "options": ["Least-privilege application DB user without DROP or file rights", "Using the database superuser", "Sharing one admin account", "Disabling logs"], "correct": [0], "hint": "Assume injection may sometimes succeed.", "explanation": "The app account should only run the stored procedures/operations it needs, without DROP, FILE or admin rights.", "mitre": "T1078"}
+  ],
+  "containment": [
+    {"id": "c1", "label": "Patch the application with parameterized queries", "detail": "Replace string concatenation; add validation and tests.", "correct": true, "explanation": "Eliminates the root cause."},
+    {"id": "c2", "label": "Enable WAF blocking mode and add virtual patching", "detail": "Temporary protection while code is fixed.", "correct": true, "explanation": "Buy time and block obvious exploits, but does not replace the code fix."},
+    {"id": "c3", "label": "Review database logs for successful injected queries and rotate demo secrets", "detail": "Check what the attacker could read or change.", "correct": true, "explanation": "Determine whether data was accessed and rotate any exposed credentials."},
+    {"id": "c4", "label": "Only display generic error pages", "detail": "Hide SQL errors and leave the query as is.", "correct": false, "explanation": "Hiding errors reduces information leakage but leaves the injection fully exploitable."}
+  ],
+  "detections": ["WAF rules for SQL meta-characters, boolean tautologies and UNION.", "Application logs: 500 errors around SQL syntax near login endpoints.", "Database audit: unexpected SELECT on password columns or stacked statements."],
+  "defenses": ["Use parameterized queries or an ORM for all SQL access.", "Apply input validation and output encoding.", "Least-privilege DB accounts; disable stacked queries.", "WAF in blocking mode as defence-in-depth and regular DAST scanning."],
+  "learning_objectives": ["Recognise SQL injection payload patterns in HTTP logs.", "Choose parameterized queries as the primary fix.", "Apply least privilege and detection to limit impact."]
+}
