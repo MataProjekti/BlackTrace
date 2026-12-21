@@ -145,4 +145,4 @@ Please **do not** open a public issue for security problems. Report them private
 
 ## 📜 License
 
-TBD.
+No license needed
